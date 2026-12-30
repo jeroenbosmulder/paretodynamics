@@ -1,0 +1,10 @@
+__pycache__/
+dos
+tail
+low
+*.pdf
+*.png
+replay.npy
+Sudoku-MFA-comparison.csv
+Sudoku-capacities.csv
+Sudoku-temperature.csv
