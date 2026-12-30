@@ -1,13 +1,14 @@
 # Block mean field annealing for Tazuku 01
 
-From this directory on Linux with Python 3, NumPy, Matplotlib, and GCC with OpenMP:
+Open [BMFA.ipynb](BMFA.ipynb) in Jupyter. Run all cells to inspect the saved trajectory and test a small joint distribution. Set `rerun = True` to solve the full puzzle and save a separate copy in `results/`. The solver also accepts a dictionary returned by the original `read_sudoku` function.
 
-    g++ -O3 -march=native -ffast-math -fopenmp -fPIC -shared dense.cpp -o dense.so
-    OPENBLAS_NUM_THREADS=1 python bmfa.py
+From `methods/bmfa` with Python 3.12 or a compatible environment:
+
+    python -m pip install -r ../requirements.txt
     python check.py
     python plot.py
 
-Allow at least 1 GB of available memory for this puzzle. The compiled library is built locally. The code targets a 9 by 9 grid and needs exponentially more memory as blocks contain more blanks. The C++ kernel assumes the validated dimensions and data types passed by the Python wrapper. The code stores no random sample of fillings. Every filling is included, subject to double precision and negligible Boltzmann tails underflowing at low temperatures.
+To replace the four recorded CSVs with a new run, execute `python bmfa.py` before the checks. NumPy stores the distributions and Numba accelerates the numerical loops in kernels.py on first use. Allow at least 1 GB of available memory for Tazuku 01. A block with nine blanks alone needs 387,420,489 entries and several GB. The small final residual reflects a finite temperature and double precision. Extremely small weights can underflow.
 
 ## Inspect the probability vectors
 
@@ -27,8 +28,3 @@ A seeded random permutation (seed 0) orders each sweep. Cool from 10 to 0.05 by 
 
 reference.npz key M contains the archived MFA series from jeroenbosmulder/paretodynamics, data/resultaten/results-900.pkl, first run. b50000-0.npz contains the earlier sampled block SA experiment (seed 0). The comparisons use linear interpolation at the first downward crossing of each entropy, with NaN outside the sampled range. The curves have different schedules and are observed paths, not guaranteed optimal boundaries. The archived cell run starts with a small random perturbation and ends before rounding. 
 
-## Replaying this repository
-
-Run commands in `methods/bmfa` with Python 3, NumPy, Matplotlib, GNU Make and g++ with OpenMP. The puzzle is read from `../../data/tazuku-01.txt`. Use `make plots` to plot the recorded trajectory without compiling, `make check` to compile and validate it, or `make run` to replace it with a new run and check and plot it. The two compressed inputs contain the historical comparison curves. The 50,000-sample Block SA trajectory is a comparison input, not a component of BMFA.
-
-The first row of trajectory.csv uses infinite temperature for the analytical uniform point. Every other row records one update. The stage and sweep numbers start at one. With OpenMP the order of floating-point reductions can vary slightly across machines. The test allows numerical error. Do not extrapolate memory requirements to blank puzzles. A single block with nine blanks has 387,420,489 entries.

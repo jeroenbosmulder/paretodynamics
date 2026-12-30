@@ -35,7 +35,7 @@ z=fit(w.mean(0))
 np.savetxt(root/'log_counts.csv',np.c_[k,z],delimiter=',',header='conflicts,estimated_log_count',comments='')
 x=np.r_[np.arange(0,112.05,.25),S0]
 y=np.array([energy(z,s) for s in x])
-runs=np.array([[energy(fit(v),s) for s in x] for v in w])
+runs=np.array([[energy(fitted,s) for s in x] for fitted in map(fit,w)])
 lo,hi=runs.min(0),runs.max(0)
 m=np.load(root/'../bmfa/reference.npz')['M']
 b=np.loadtxt(root/'../bmfa/trajectory.csv',delimiter=',',skiprows=1)[:,4:]

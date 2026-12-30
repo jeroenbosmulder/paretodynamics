@@ -20,3 +20,9 @@ np.testing.assert_allclose(np.gradient(e, s)[1:-1], t[1:-1], rtol=1e-5)
 ts, te = [t[np.argmax(var/t**j)] for j in (3, 2)]
 assert .4 < ts < te < .45
 print("Calibration and dE/dS checked. Peak temperatures", ts, te)
+
+# Compare the actual sampler with a fixed checkpoint from the original run.
+from sampling import low_counts, walk, SAVE
+np.testing.assert_array_equal(low_counts(),np.loadtxt(root/"low.txt"))
+np.testing.assert_allclose(walk(0,SAVE)[0],np.loadtxt(root/"run0.txt")[0],atol=1e-8,rtol=1e-10)
+print("Exact counts and first ten million proposals checked")

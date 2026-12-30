@@ -1,5 +1,6 @@
 __pycache__/
-*.so
+.ipynb_checkpoints/
 *.pdf
 *.png
 comparison.csv
+results/
