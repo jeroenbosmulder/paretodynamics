@@ -1,0 +1,19 @@
+{
+  "name": "Paretodynamics · Python 3.12",
+  "build": { "dockerfile": "Dockerfile" },
+  "remoteUser": "vscode",
+  "postCreateCommand": ["bash", ".devcontainer/setup.sh"],
+  "waitFor": "postCreateCommand",
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-python.python", "ms-toolsai.jupyter"],
+      "settings": {
+        "python.defaultInterpreterPath": "/opt/paretodynamics/bin/python",
+        "jupyter.notebookFileRoot": "${fileDirname}"
+      }
+    },
+    "codespaces": {
+      "openFiles": ["CODESPACES.md", "methods/wang_landau/Wang-Landau.ipynb"]
+    }
+  }
+}
