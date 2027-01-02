@@ -1,6 +1,22 @@
 # Wang–Landau sampling for Tazuku 01
 
-Open [Wang-Landau.ipynb](Wang-Landau.ipynb) in Jupyter to reproduce one checkpoint, evaluate the saved density and draw the diagrams. Enable the full run to write new counts in `results/` and check them against the archive. Numba accelerates the Python sampling loops at first use.
+Open [Wang-Landau.ipynb](Wang-Landau.ipynb) from this directory in Jupyter. The notebook follows Appendix D.1–D.7 for Tazuku 01. Install the dependencies below in the kernel environment. Run all cells in order. Numba compiles the sampling loops on first use.
+
+| Notebook setting | What runs |
+| --- | --- |
+| Defaults | Replay the first 10 million proposals, then use archived data for plots and all four fits. |
+| `REPLAY = True` | Replay seed 0 for 220 million proposals. Check all 22 log checkpoints, 2,200 flatness measurements and three histogram snapshots. |
+| `ENUMERATE = True` | Count completions up to four conflicts by backtracking. |
+| `FULL = True` | Enable both options, regenerate the uniform sample and run both eight-walk ensembles (3.52 billion proposals). Adjust `WORKERS` to limit parallelism. |
+
+The notebook writes figures, counts and equal-entropy comparisons to `results/`. Repeated runs replace generated files there. The repository inputs stay unchanged. The MFA and BMFA trajectories are overlays from `Sudoku-front.csv`.
+
+- D.2 uses `flatness.csv` and `snapshots.txt` recorded before resets. KL uses 94 attainable bins. The original flatness rule retains the denominator 95.
+- D.3–D.4 reconstruct the original estimate from eight final log ratios, exact counts through three conflicts, and the uniform tail. The fourth count is withheld.
+- D.5–D.6 use `restricted.txt` (seeds 7301–7308, first zero trial, number of zero trials, final log ratios relative to bin 2). The sampler rejects proposed solutions. The estimator restores one solution and fits the other counts with or without a mean constraint.
+- D.7 returns to the original unrestricted walks and uses only the total number of fillings to normalize the ratios. Bin 1 is structurally impossible. A zero log ratio for bin 0 sets the reference, leaving its absolute count unknown. The positive-temperature front is undefined below its fitted limiting entropy.
+
+## Original command-line workflow
 
 From `methods/wang_landau` with Python 3.12 or a compatible environment:
 

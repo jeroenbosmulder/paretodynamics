@@ -78,10 +78,10 @@ def _enumerate(grid, units, counts, budget):
     return result
 
 
-def low_counts():
+def low_counts(max_budget=3):
     grid = read_grid()
     units, counts = _setup(grid)
-    return np.array([[b, _enumerate(grid, units, counts, b)] for b in range(4)])
+    return np.array([[b, _enumerate(grid, units, counts, b)] for b in range(max_budget + 1)])
 
 
 @njit(cache=True, inline="always")
@@ -127,7 +127,7 @@ def tail_counts(draws=5_000_000, seed=2026):
 
 
 @njit(cache=True, nogil=True)
-def _walk(grid, seed, steps):
+def _walk(grid, seed, steps, restricted, trace):
     np.random.seed(seed)
     units, counts = _setup(grid)
     free = np.flatnonzero(grid == 0)
@@ -138,6 +138,10 @@ def _walk(grid, seed, steps):
         energy += _matches(i, d, units, counts)
         for u in units[i]:
             counts[u, d] += 1
+    if restricted and energy == 0:
+        raise ValueError("Restricted walk needs a nonsolution start")
+    first_zero = zero_proposals = 0
+    denominator = BINS - 2 if restricted else BINS
     log_g = np.zeros(BINS)
     hist = np.zeros(BINS, np.int64)
     records = np.empty(((steps + SAVE - 1) // SAVE, BINS + 2))
@@ -153,7 +157,13 @@ def _walk(grid, seed, steps):
         )
         target = min(BINS - 1, trial)
         diff = log_g[level] - log_g[target]
-        if diff >= 0 or (_word() + 0.5) / UINT32 < math.exp(diff):
+        if trial == 0:
+            zero_proposals += 1
+            if first_zero == 0:
+                first_zero = step
+        if restricted and trial == 0:
+            pass  # Stay in the current bin and update it below.
+        elif diff >= 0 or (_word() + 0.5) / UINT32 < math.exp(diff):
             for u in units[i]:
                 counts[u, old] -= 1
                 counts[u, d] += 1
@@ -165,28 +175,49 @@ def _walk(grid, seed, steps):
         if step % CHECK == 0:
             # One conflict is impossible. Retain the published denominator 95.
             assert hist[1] == 0
-            lowest = min(hist[0], hist[2:].min())
-            if inc > 0.0001 and lowest > 0.78 * hist.sum() / BINS:
+            lowest = hist[2:].min()
+            if restricted:
+                assert hist[0] == 0
+            else:
+                lowest = min(hist[0], lowest)
+            reset = inc > 0.0001 and lowest > 0.78 * hist.sum() / denominator
+            if len(trace):
+                # Before zeroing counters or changing the increment.
+                row = trace[step // CHECK - 1]
+                row[0], row[1], row[2] = step, inc, reset
+                row[3:] = hist
+            if reset:
                 inc *= 0.5
                 hist.fill(0)
             if inc <= 0.0001:
-                inc = BINS / step
+                inc = denominator / step
             # Recount independently from all 27 unit histograms.
             assert energy == np.sum(counts * (counts - 1)) // 2
         if step % SAVE == 0 or step == steps:
             row = records[(step - 1) // SAVE]
             row[0] = step
             row[1] = inc
-            row[2:] = log_g - log_g[0]
+            row[2:] = log_g - log_g[2 if restricted else 0]
             row[3] = -1000.0  # placeholder for the empty energy-one bin
-    return records
+            if restricted:
+                row[2] = -1000.0
+    return records, first_zero, zero_proposals
+
+
+def experiment(seed=0, steps=STEPS, restricted=False, record=False):
+    """Return log checkpoints, pre-reset histograms, first zero trial and trial count."""
+    if steps < 1:
+        raise ValueError("steps must be positive")
+    trace = np.empty((steps // CHECK if record else 0, BINS + 3))
+    records, first, count = _walk(read_grid(), seed, steps, restricted, trace)
+    return records, trace, first, count
 
 
 def walk(seed=0, steps=STEPS):
     """Return checkpoints. Short runs are diagnostics, not calibrated densities."""
     if steps < 1:
         raise ValueError("steps must be positive")
-    return _walk(read_grid(), seed, steps)
+    return experiment(seed, steps)[0]
 
 
 def sample(directory=ROOT, workers=4):
